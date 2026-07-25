@@ -5,9 +5,10 @@ import { spacing } from '@/theme/spacing';
 import type { LeaveBy } from '@/types/escape';
 
 const OPTIONS: { value: LeaveBy; label: string }[] = [
-  { value: 'now', label: 'Ready now' },
-  { value: '30min', label: '30 min' },
-  { value: '1hour', label: '1 hour' },
+  { value: 'now', label: 'Now' },
+  { value: '4hours', label: '4 hours' },
+  { value: '8hours', label: '8 hours' },
+  { value: 'tomorrow', label: 'Tomorrow' },
 ];
 
 type Props = {
@@ -19,7 +20,7 @@ export function LeaveByPicker({ value, onChange }: Props) {
   return (
     <View style={styles.wrap}>
       <Text variant="caption" muted>
-        I can leave
+        When can you leave?
       </Text>
       <View style={styles.row}>
         {OPTIONS.map((option) => (

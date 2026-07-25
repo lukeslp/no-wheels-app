@@ -1,29 +1,30 @@
-import type { Escape, EscapeQuery, LeaveBy, ReturnBy } from '@/types/escape';
+import { leaveFits, parseLeaveBy } from '@/lib/leaveWindow';
+import type { Escape, EscapeQuery, ReturnBy } from '@/types/escape';
 
-const LEAVE_RANK: Record<LeaveBy, number> = {
-  now: 0,
-  '30min': 1,
-  '1hour': 2,
-};
+export { parseLeaveBy } from '@/lib/leaveWindow';
 
-function leaveFits(escapeWindow: LeaveBy, selected: LeaveBy): boolean {
-  return LEAVE_RANK[escapeWindow] <= LEAVE_RANK[selected];
-}
-
+/**
+ * Return vibe is soft — one-way always fits; broader nets keep the board full.
+ */
 function returnFits(hint: ReturnBy, selected: ReturnBy): boolean {
-  if (selected === 'one-way') return true;
-  if (hint === 'one-way') return true;
-  return hint === selected;
+  if (selected === 'one-way' || hint === 'one-way') return true;
+  if (selected === hint) return true;
+  if (selected === 'tonight') return true;
+  if (selected === 'tomorrow' && (hint === 'tonight' || hint === 'weekend')) {
+    return true;
+  }
+  if (selected === 'weekend' && hint === 'tomorrow') return true;
+  return false;
 }
 
 /**
- * Filter and rank fixture escapes for the board.
- * Max 5. Sooner departures first; light mode diversity as a tie-break.
+ * Filter and rank board escapes.
+ * Live cards first, then sooner departures.
  */
 export function filterEscapes(
   escapes: Escape[],
   query: EscapeQuery,
-  limit = 5,
+  limit = 12,
 ): Escape[] {
   const filtered = escapes.filter(
     (escape) =>
@@ -31,29 +32,18 @@ export function filterEscapes(
       returnFits(escape.returnHint, query.returnBy),
   );
 
-  const modeCounts = new Map<string, number>();
-
   return filtered
     .slice()
     .sort((a, b) => {
-      const timeDiff =
-        new Date(a.departsAt).getTime() - new Date(b.departsAt).getTime();
-      if (timeDiff !== 0) return timeDiff;
+      const liveRank = (e: Escape) => (e.source === 'live' ? 0 : 1);
+      const liveDiff = liveRank(a) - liveRank(b);
+      if (liveDiff !== 0) return liveDiff;
 
-      const aCount = modeCounts.get(a.mode) ?? 0;
-      const bCount = modeCounts.get(b.mode) ?? 0;
-      return aCount - bCount;
+      return (
+        new Date(a.departsAt).getTime() - new Date(b.departsAt).getTime()
+      );
     })
-    .slice(0, limit)
-    .map((escape) => {
-      modeCounts.set(escape.mode, (modeCounts.get(escape.mode) ?? 0) + 1);
-      return escape;
-    });
-}
-
-export function parseLeaveBy(value: unknown): LeaveBy {
-  if (value === 'now' || value === '30min' || value === '1hour') return value;
-  return 'now';
+    .slice(0, limit);
 }
 
 export function parseReturnBy(value: unknown): ReturnBy {

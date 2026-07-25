@@ -8,8 +8,7 @@ import { OperatorCta } from '@/components/detail/OperatorCta';
 import { TruthPanel } from '@/components/detail/TruthPanel';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
-import { fixtures } from '@/data/fixtures';
-import { getEscapeById } from '@/data/filterEscapes';
+import { findEscape } from '@/data/repository';
 import { copy } from '@/lib/copy';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
@@ -18,11 +17,17 @@ export default function EscapeDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const escape = getEscapeById(fixtures, Array.isArray(id) ? id[0] : id);
+  const escape = findEscape(Array.isArray(id) ? id[0] : id);
 
   if (!escape) {
     return (
-      <View style={[styles.screen, styles.missing, { paddingBottom: insets.bottom + spacing.xl }]}>
+      <View
+        style={[
+          styles.screen,
+          styles.missing,
+          { paddingBottom: insets.bottom + spacing.xl },
+        ]}
+      >
         <Text variant="title">{copy.missingTitle}</Text>
         <Text variant="body" muted>
           {copy.missingBody}
@@ -41,6 +46,11 @@ export default function EscapeDetailScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
+      {escape.source === 'live' ? (
+        <Text variant="caption" accent style={styles.liveTag}>
+          LIVE TRACK
+        </Text>
+      ) : null}
       <EscapeHero escape={escape} />
       <ItineraryTimeline escape={escape} />
       <TruthPanel escape={escape} />
@@ -68,5 +78,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xxl,
     gap: spacing.md,
     justifyContent: 'center',
+  },
+  liveTag: {
+    letterSpacing: 1.5,
+    fontWeight: '700',
   },
 });

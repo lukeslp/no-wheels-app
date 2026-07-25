@@ -1,22 +1,26 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CityPicker } from '@/components/home/CityPicker';
 import { GetMeOutButton } from '@/components/home/GetMeOutButton';
 import { HeroTagline } from '@/components/home/HeroTagline';
 import { LeaveByPicker } from '@/components/home/LeaveByPicker';
 import { ReturnByPicker } from '@/components/home/ReturnByPicker';
 import { Text } from '@/components/ui/Text';
+import { hasTransitlandKey } from '@/data/providers/transitland';
+import { useUserLocation } from '@/hooks/useUserLocation';
 import { copy } from '@/lib/copy';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
+import { useState } from 'react';
 import type { LeaveBy, ReturnBy } from '@/types/escape';
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const location = useUserLocation();
   const [leaveBy, setLeaveBy] = useState<LeaveBy>('now');
-  const [returnBy, setReturnBy] = useState<ReturnBy>('tonight');
+  const [returnBy, setReturnBy] = useState<ReturnBy>('one-way');
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.xl }]}>
@@ -30,6 +34,26 @@ export default function HomeScreen() {
         <HeroTagline />
 
         <View style={styles.panel}>
+          <View style={styles.locationRow}>
+            <Text variant="caption" muted style={styles.locationStatus}>
+              {location.locating ? 'Finding you…' : location.status}
+            </Text>
+            <Pressable
+              onPress={location.refresh}
+              accessibilityRole="button"
+              accessibilityLabel="Use my location"
+              hitSlop={8}
+            >
+              <Text variant="caption" accent>
+                Use my location
+              </Text>
+            </Pressable>
+          </View>
+
+          <CityPicker
+            value={location.cityId}
+            onChange={location.setManualCityId}
+          />
           <LeaveByPicker value={leaveBy} onChange={setLeaveBy} />
           <ReturnByPicker value={returnBy} onChange={setReturnBy} />
         </View>
@@ -39,12 +63,28 @@ export default function HomeScreen() {
             onPress={() =>
               router.push({
                 pathname: '/results',
-                params: { leaveBy, returnBy },
+                params: {
+                  leaveBy,
+                  returnBy,
+                  cityId: location.cityId,
+                  ...(location.coords
+                    ? {
+                        userLat: String(location.coords.lat),
+                        userLon: String(location.coords.lon),
+                      }
+                    : {}),
+                },
               })
             }
           />
           <Text variant="caption" dim style={styles.footnote}>
-            Fixture prototype · Seattle only · {copy.fareDisclaimer}
+            Uses approximate location to pick a city and nearby transit stops.
+            Live only
+            {hasTransitlandKey()
+              ? ' · Transitland'
+              : ' · missing Transitland key'}
+            {' · OpenSky · '}
+            {copy.fareDisclaimer}
           </Text>
         </View>
       </ScrollView>
@@ -68,6 +108,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.xl,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  locationStatus: {
+    flex: 1,
   },
   ctaBlock: {
     gap: spacing.md,

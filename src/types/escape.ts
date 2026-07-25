@@ -8,13 +8,15 @@ export type TruthLabel =
   | 'Check operator'
   | 'Fare available';
 
-export type LeaveBy = 'now' | '30min' | '1hour';
+/** How soon the user can head out. */
+export type LeaveBy = 'now' | '4hours' | '8hours' | 'tomorrow';
 
 export type ReturnBy = 'tonight' | 'tomorrow' | 'weekend' | 'one-way';
 
 export type Origin = {
   city: string;
   code?: string;
+  icao?: string;
   timezone: string;
 };
 
@@ -22,6 +24,7 @@ export type Destination = {
   city: string;
   region?: string;
   stationOrTerminal?: string;
+  code?: string;
 };
 
 export type Fare = {
@@ -30,6 +33,8 @@ export type Fare = {
   isEstimate: boolean;
   label?: string;
 };
+
+export type DataSource = 'live' | 'sample' | 'mixed';
 
 export type Escape = {
   id: string;
@@ -50,15 +55,24 @@ export type Escape = {
   headline: string;
   subline?: string;
   notes?: string;
+  /** live = from network API; sample = curated board */
+  source?: 'live' | 'sample';
 };
 
 export type EscapeQuery = {
   leaveBy: LeaveBy;
   returnBy: ReturnBy;
+  cityId: string;
+  /** Optional GPS for Transitland “near me” stop search */
+  userLat?: number;
+  userLon?: number;
 };
 
 export type EscapeQueryResult = {
   query: EscapeQuery;
   results: Escape[];
   generatedAt: string;
+  dataSource: DataSource;
+  cityLabel: string;
+  error?: string;
 };

@@ -33,6 +33,7 @@ export function EscapeCard({ escape, onPress }: Props) {
             {escape.destination.region ? `, ${escape.destination.region}` : ''}
             {' · '}
             {meta.label}
+            {escape.source === 'live' ? ' · Live' : ''}
           </Text>
         </View>
         {fareText ? (

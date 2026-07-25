@@ -10,22 +10,33 @@ type Props = {
   returnBy: ReturnBy;
   count: number;
   asOf: string;
+  cityLabel?: string;
+  loadingLive?: boolean;
 };
 
-export function ResultsHeader({ leaveBy, returnBy, count, asOf }: Props) {
+export function ResultsHeader({
+  leaveBy,
+  returnBy,
+  count,
+  asOf,
+  cityLabel,
+  loadingLive,
+}: Props) {
   return (
     <View style={styles.wrap}>
       <Text variant="caption" accent style={styles.eyebrow}>
-        {copy.originLabel.toUpperCase()}
+        {(cityLabel ? `FROM ${cityLabel}` : copy.originLabel).toUpperCase()}
       </Text>
       <Text variant="title">
-        If you leave {leaveByLabel(leaveBy)}
-        {returnBy === 'one-way' ? '' : `, back by ${returnByLabel(returnBy)}`}
+        Leaving {leaveByLabel(leaveBy)}
+        {returnBy === 'one-way' ? '' : ` · back by ${returnByLabel(returnBy)}`}
       </Text>
       <Text variant="caption" muted>
-        {count === 0
-          ? 'No clean escapes in this window'
-          : `${count} way${count === 1 ? '' : 's'} still open · ${copy.asOfPrefix} ${asOf}`}
+        {loadingLive
+          ? 'Pulling live schedules…'
+          : count === 0
+            ? 'No live escapes in this window'
+            : `${count} live way${count === 1 ? '' : 's'} · ${copy.asOfPrefix} ${asOf}`}
       </Text>
     </View>
   );

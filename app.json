@@ -15,7 +15,12 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.lukesteuber.nowheels"
+      "bundleIdentifier": "com.lukesteuber.triptracker",
+      "buildNumber": "2",
+      "appleTeamId": "596T7J7FB6",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "No Wheels uses your location to find departures you could still make from nearby airports and stations."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +29,12 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.lukesteuber.nowheels",
+      "package": "com.lukesteuber.triptracker",
+      "versionCode": 2,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -33,7 +43,13 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "No Wheels uses your location to find departures you could still make from nearby airports and stations."
+        }
+      ]
     ]
   }
 }
