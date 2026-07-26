@@ -20,6 +20,7 @@ export const colors = {
     train: '#5ECF9A',
     bus: '#C4A5FF',
     ferry: '#5BC0BE',
+    bike: '#F5A962',
   },
 
   truth: {

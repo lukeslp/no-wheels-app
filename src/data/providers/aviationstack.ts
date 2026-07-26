@@ -1,4 +1,5 @@
 import type { City } from '@/data/cities';
+import { fantasyLine } from '@/lib/escapeCopy';
 import { leaveWindowForOffset } from '@/lib/leaveWindow';
 import type { Escape } from '@/types/escape';
 
@@ -77,7 +78,7 @@ export async function fetchAviationstackEscapes(
       const flightNo = row.flight?.iata || row.flight?.number || '';
       const delayed = (row.departure?.delay ?? 0) > 15;
 
-      escapes.push({
+      const draft: Escape = {
         id: `live-as-${flightNo || dep.toISOString()}-${destCity}`,
         mode: 'flight',
         origin: city.origin,
@@ -97,12 +98,14 @@ export async function fetchAviationstackEscapes(
         operator: {
           name: airline,
         },
-        headline: `${destCity} on ${flightNo || airline}`,
-        subline: `${iata} → ${row.arrival?.iata ?? '—'} · scheduled`,
+        headline: '',
+        subline: `${flightNo || airline} · ${iata} → ${row.arrival?.iata ?? '—'}`,
         notes:
           'Live schedule from Aviationstack. Not a ticket — confirm with the airline before you leave for the airport.',
         source: 'live',
-      });
+      };
+      draft.headline = fantasyLine(draft);
+      escapes.push(draft);
     }
 
     return escapes.slice(0, 8);

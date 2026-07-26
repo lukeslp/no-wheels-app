@@ -4,6 +4,7 @@ import {
   fetchAviationstackEscapes,
   hasAviationstackKey,
 } from '@/data/providers/aviationstack';
+import { fetchCityBikesEscapes } from '@/data/providers/citybikes';
 import { fetchOpenSkyEscapes } from '@/data/providers/opensky';
 import {
   fetchTransitlandEscapes,
@@ -23,7 +24,7 @@ export type LoadEscapesOptions = {
 };
 
 /**
- * Live-only board: Transitland (GTFS) + OpenSky (+ optional Aviationstack).
+ * Live-only board: Transitland + OpenSky + CityBikes (+ optional Aviationstack).
  * No sample/fixture cards.
  */
 export async function loadEscapes(
@@ -33,6 +34,10 @@ export async function loadEscapes(
   const city = getCity(query.cityId);
   const timeoutMs = options.liveTimeoutMs ?? 12_000;
   const errors: string[] = [];
+  const userCoords =
+    query.userLat != null && query.userLon != null
+      ? { lat: query.userLat, lon: query.userLon }
+      : null;
 
   const tasks: Promise<Escape[]>[] = [
     settleWithTimeout(fetchOpenSkyEscapes(city), timeoutMs, [], 'OpenSky').then(
@@ -41,13 +46,18 @@ export async function loadEscapes(
         return r.value;
       },
     ),
+    settleWithTimeout(
+      fetchCityBikesEscapes(city, { userCoords }),
+      Math.min(timeoutMs, 10_000),
+      [],
+      'CityBikes',
+    ).then((r) => {
+      if (r.error) errors.push(r.error);
+      return r.value;
+    }),
   ];
 
   if (hasTransitlandKey()) {
-    const userCoords =
-      query.userLat != null && query.userLon != null
-        ? { lat: query.userLat, lon: query.userLon }
-        : null;
     tasks.push(
       settleWithTimeout(
         fetchTransitlandEscapes(city, { userCoords }),

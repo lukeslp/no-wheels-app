@@ -1,5 +1,7 @@
 import type { City } from '@/data/cities';
+import { fantasyLine } from '@/lib/escapeCopy';
 import { leaveWindowForDate } from '@/lib/leaveWindow';
+import { resolveEscapeDestination } from '@/lib/placeDestination';
 import type { Escape, Mode } from '@/types/escape';
 
 const BASE = 'https://transit.land/api/v2/rest';
@@ -59,25 +61,15 @@ function modeFromRouteType(routeType: number | undefined): Mode | null {
   }
 }
 
-/**
- * Guess the far end of a route like "Los Angeles - Las Vegas" relative to city.
- */
-function destinationFromRoute(
-  longName: string | undefined,
-  originCity: string,
-): string {
-  if (!longName) return 'Somewhere out of town';
-  const parts = longName
-    .split(/\s*[-–—]\s*/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length === 0) return longName;
-  const originLower = originCity.toLowerCase();
-  const notHere = parts.filter(
-    (p) => !p.toLowerCase().includes(originLower.split(' ')[0] ?? ''),
-  );
-  if (notHere.length) return notHere[notHere.length - 1]!;
-  return parts[parts.length - 1]!;
+function departureInstant(dep: TLDeparture): Date | null {
+  const iso =
+    dep.departure?.estimated_utc ||
+    dep.departure?.scheduled_utc ||
+    dep.departure?.estimated_local ||
+    dep.departure?.scheduled_local;
+  if (!iso) return null;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 async function tlFetch(path: string): Promise<Response> {
@@ -92,7 +84,7 @@ async function stopsNear(
   lat: number,
   lon: number,
   radius: number,
-  limit = 8,
+  limit = 12,
 ): Promise<TLStop[]> {
   const q = new URLSearchParams({
     lat: String(lat),
@@ -106,26 +98,54 @@ async function stopsNear(
   return json.stops ?? [];
 }
 
+/**
+ * Transitland often returns multiple stop records for one onestop_id
+ * (different feeds). First record can have empty departures — merge all.
+ * Also: feeds ship stale service-window rows first; pull a high limit and
+ * keep only future UTC times.
+ */
 async function departuresForStop(
   onestopId: string,
-  /** Default: through tomorrow (~36h). */
   nextSeconds = 36 * 3600,
 ): Promise<{ stopName: string; departures: TLDeparture[] }> {
   const encoded = encodeURIComponent(onestopId);
   const q = new URLSearchParams({
     next: String(nextSeconds),
-    limit: '12',
+    // Stale service-window rows sort first; need room to reach real "today"
+    limit: '80',
+    relative_date: 'TODAY',
   });
   const res = await tlFetch(`/stops/${encoded}/departures?${q}`);
   if (!res.ok) return { stopName: '', departures: [] };
   const json = (await res.json()) as {
     stops?: Array<{ stop_name?: string; departures?: TLDeparture[] }>;
   };
-  const stop = json.stops?.[0];
-  return {
-    stopName: stop?.stop_name ?? '',
-    departures: stop?.departures ?? [],
-  };
+
+  const now = Date.now();
+  const horizonEnd = now + nextSeconds * 1000;
+  const merged: TLDeparture[] = [];
+  let stopName = '';
+
+  for (const stop of json.stops ?? []) {
+    if (!stopName && stop.stop_name) stopName = stop.stop_name;
+    for (const dep of stop.departures ?? []) {
+      const t = departureInstant(dep);
+      if (!t) continue;
+      const ms = t.getTime();
+      // Keep near-past (running late) through horizon
+      if (ms < now - 15 * 60_000) continue;
+      if (ms > horizonEnd) continue;
+      merged.push(dep);
+    }
+  }
+
+  merged.sort((a, b) => {
+    const ta = departureInstant(a)?.getTime() ?? 0;
+    const tb = departureInstant(b)?.getTime() ?? 0;
+    return ta - tb;
+  });
+
+  return { stopName, departures: merged };
 }
 
 export type TransitlandOptions = {
@@ -135,7 +155,6 @@ export type TransitlandOptions = {
 
 /**
  * Transitland GTFS (and RT when available) — rail, bus, ferry.
- * Free developer key; cache-friendly if you later put a tiny backend in front.
  * https://www.transit.land/documentation/rest-api/
  */
 export async function fetchTransitlandEscapes(
@@ -148,28 +167,27 @@ export async function fetchTransitlandEscapes(
   const escapes: Escape[] = [];
   const seen = new Set<string>();
 
-  // GPS first, else primary city hub — 1 hub, 3 stops, parallel departures
+  // GPS hub first, plus city primary hub for denser station coverage
   const hubs = options.userCoords
     ? [
         {
           lat: options.userCoords.lat,
           lon: options.userCoords.lon,
-          radius: 1200,
+          radius: 1500,
           label: 'Near you',
         },
         ...city.transitHubs.slice(0, 1),
-      ].slice(0, 1)
-    : city.transitHubs.slice(0, 1);
+      ]
+    : city.transitHubs.slice(0, 2);
 
-  for (const hub of hubs) {
+  for (const hub of hubs.slice(0, 2)) {
     let nearby: TLStop[] = [];
     try {
-      nearby = await stopsNear(hub.lat, hub.lon, hub.radius, 5);
+      nearby = await stopsNear(hub.lat, hub.lon, hub.radius, 10);
     } catch {
       continue;
     }
 
-    // Prefer intercity-ish feed names; still allow local if that's all we get
     const ranked = [...nearby].sort((a, b) => {
       const score = (s: TLStop) => {
         const f = s.feed_version?.feed?.onestop_id?.toLowerCase() ?? '';
@@ -177,13 +195,23 @@ export async function fetchTransitlandEscapes(
         if (f.includes('amtrak')) n += 5;
         if (f.includes('flix') || f.includes('greyhound')) n += 4;
         if (f.includes('ferry') || f.includes('wsf')) n += 4;
+        if (f.includes('metrolink') || f.includes('caltrain')) n += 4;
         if (f.includes('metro') || f.includes('bus')) n += 1;
         return -n;
       };
       return score(a) - score(b);
     });
 
-    const topStops = ranked.filter((s) => s.onestop_id).slice(0, 3);
+    // Dedupe onestop ids (same station appears in multiple feeds)
+    const seenStops = new Set<string>();
+    const topStops: TLStop[] = [];
+    for (const s of ranked) {
+      if (!s.onestop_id || seenStops.has(s.onestop_id)) continue;
+      seenStops.add(s.onestop_id);
+      topStops.push(s);
+      if (topStops.length >= 5) break;
+    }
+
     const depBundles = await Promise.all(
       topStops.map(async (stop) => {
         try {
@@ -196,34 +224,29 @@ export async function fetchTransitlandEscapes(
     );
 
     for (const { stop, stopName, departures } of depBundles) {
-      const depBundle = { stopName: stopName || stop.stop_name || '', departures };
+      const stationLabel = stopName || stop.stop_name || hub.label;
 
-      for (const dep of depBundle.departures) {
+      for (const dep of departures) {
         const route = dep.trip?.route;
         const mode = modeFromRouteType(route?.route_type);
         if (!mode) continue;
 
-        const departIso =
-          dep.departure?.estimated_utc ||
-          dep.departure?.scheduled_utc ||
-          dep.departure?.estimated_local ||
-          dep.departure?.scheduled_local;
-        if (!departIso) continue;
-        const depart = new Date(departIso);
-        if (Number.isNaN(depart.getTime())) continue;
+        const depart = departureInstant(dep);
+        if (!depart) continue;
 
         const leaveWindow = leaveWindowForDate(depart, now);
         if (!leaveWindow) continue;
 
         const longName = route?.route_long_name;
-        const destCity = destinationFromRoute(longName, city.origin.city);
-        // Skip pure local loops that resolve back to origin only
-        if (
-          destCity.toLowerCase().includes(city.origin.city.toLowerCase()) &&
-          !longName?.includes('-')
-        ) {
-          continue;
-        }
+        const headsign = dep.trip?.trip_headsign ?? undefined;
+        // Cities/landmarks only — drop "Metro J Line 910/950" style products
+        const destCity = resolveEscapeDestination({
+          headsign,
+          routeLongName: longName,
+          routeShortName: route?.route_short_name,
+          originCity: city.origin.city,
+        });
+        if (!destCity) continue;
 
         const agency =
           route?.agency?.agency_name ||
@@ -233,7 +256,6 @@ export async function fetchTransitlandEscapes(
         if (seen.has(key)) continue;
         seen.add(key);
 
-        // Duration unknown without trip stop list — rough by mode
         const durationGuess =
           mode === 'ferry' ? 45 : mode === 'train' ? 120 : 180;
         const arrive = new Date(depart.getTime() + durationGuess * 60_000);
@@ -243,13 +265,19 @@ export async function fetchTransitlandEscapes(
           dep.departure?.estimated_utc || dep.departure?.estimated_local,
         );
 
-        escapes.push({
+        // Route product stays in the subline, never the fantasy place shout
+        const routeLabel = [route?.route_short_name, longName]
+          .filter(Boolean)
+          .filter((x, i, a) => a.indexOf(x) === i)
+          .join(' · ');
+
+        const draft: Escape = {
           id: `live-tl-${key}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120),
           mode,
           origin: city.origin,
           destination: {
             city: destCity,
-            stationOrTerminal: depBundle.stopName || stop.stop_name,
+            stationOrTerminal: stationLabel,
           },
           departsAt: depart.toISOString(),
           arrivesAt: arrive.toISOString(),
@@ -266,22 +294,14 @@ export async function fetchTransitlandEscapes(
             name: agency,
             url: route?.route_url || undefined,
           },
-          headline:
-            mode === 'ferry'
-              ? `Water escape to ${destCity}`
-              : mode === 'train'
-                ? `Rail toward ${destCity}`
-                : `Bus toward ${destCity}`,
-          subline: [
-            route?.route_short_name || route?.route_long_name,
-            stop.stop_name || hub.label,
-          ]
-            .filter(Boolean)
-            .join(' · '),
+          headline: '',
+          subline: [routeLabel, stationLabel].filter(Boolean).join(' · '),
           notes:
-            'Live schedule from Transitland (GTFS). Destination inferred from route name when headsigns are missing. Not a ticket.',
+            'Live schedule from Transitland (GTFS). Place names from headsigns or intercity route titles — line IDs are not destinations. Not a ticket.',
           source: 'live',
-        });
+        };
+        draft.headline = fantasyLine(draft);
+        escapes.push(draft);
       }
     }
   }
@@ -291,5 +311,5 @@ export async function fetchTransitlandEscapes(
       (a, b) =>
         new Date(a.departsAt).getTime() - new Date(b.departsAt).getTime(),
     )
-    .slice(0, 10);
+    .slice(0, 20);
 }

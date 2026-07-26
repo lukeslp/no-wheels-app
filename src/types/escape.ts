@@ -1,4 +1,4 @@
-export type Mode = 'flight' | 'train' | 'bus' | 'ferry';
+export type Mode = 'flight' | 'train' | 'bus' | 'ferry' | 'bike';
 
 export type TruthLabel =
   | 'Live'

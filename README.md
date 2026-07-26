@@ -2,7 +2,7 @@
 
 Where could you be by midnight without driving?
 
-Fixture prototype of a same-day escape board for Seattle: flights, trains, buses, and ferries you might still make. Not a booking app — a fun “what if,” with honest labels about what the data actually knows.
+Same-day escape board: flights, trains, buses, ferries, and shared bikes you might still make. Not a booking app — a fun “what if,” with honest labels about what the data actually knows.
 
 ## Run
 
@@ -80,6 +80,7 @@ npm run typecheck
 - **Live only** — no sample board
 - **Transitland** GTFS (bus/rail/ferry)
 - **OpenSky** flights (destinations often sparse)
+- **CityBikes** shared bikes / scooters (GBFS aggregate, no key)
 - Operator handoff only — no checkout
 
 ## Stack
@@ -87,7 +88,7 @@ npm run typecheck
 - Expo (React Native) + Expo Router
 - TypeScript
 - `src/data/repository.ts` live composite
-- `src/data/providers/transitland.ts`, `opensky.ts`
+- `src/data/providers/transitland.ts`, `opensky.ts`, `citybikes.ts`
 
 ## Env
 

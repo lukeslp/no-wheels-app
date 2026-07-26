@@ -1,5 +1,6 @@
 import { airlineFromCallsign, lookupAirport } from '@/data/airports';
 import type { City } from '@/data/cities';
+import { fantasyLine } from '@/lib/escapeCopy';
 import type { Escape } from '@/types/escape';
 
 type OpenSkyFlight = {
@@ -49,9 +50,9 @@ export async function fetchOpenSkyEscapes(city: City): Promise<Escape[]> {
           // OpenSky is recent departures (already left). Show as live "just left / airborne" board items
           // only if within the last ~90 minutes so it still feels same-day.
           const ageMin = (Date.now() - depart.getTime()) / 60_000;
-          if (ageMin > 90) continue;
+          // Already departed; keep recent wheels-up as "what just left"
+          if (ageMin > 120) continue;
 
-          // Present as just-departed live energy; leave window "now"
           const durationGuess = Math.max(
             45,
             Math.round((row.lastSeen - row.firstSeen) / 60) + 60,
@@ -59,7 +60,7 @@ export async function fetchOpenSkyEscapes(city: City): Promise<Escape[]> {
           const arrive = new Date(depart.getTime() + durationGuess * 60_000);
           const airline = airlineFromCallsign(callsign);
 
-          escapes.push({
+          const draft: Escape = {
             id: `live-os-${key}`,
             mode: 'flight',
             origin: {
@@ -82,15 +83,17 @@ export async function fetchOpenSkyEscapes(city: City): Promise<Escape[]> {
             operator: {
               name: airline,
             },
-            headline: `Airborne toward ${dest.city}`,
+            headline: '',
             subline: `${callsign || airline} · ${airport.iata} → ${dest.iata ?? arrival}`,
             notes:
-              'Live track from OpenSky Network (ADS-B). This flight already left. Destination is estimated from track data, not a ticket.',
+              'Live ADS-B track (OpenSky). Already left — destination is estimated, not a ticket or a bookable seat.',
             source: 'live',
-          });
+          };
+          draft.headline = fantasyLine(draft);
+          escapes.push(draft);
         }
       } catch {
-        // Network blips — sample board still works
+        // Network blips — other live sources may still fill the board
       }
     }),
   );

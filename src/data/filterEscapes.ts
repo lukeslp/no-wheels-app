@@ -24,7 +24,7 @@ function returnFits(hint: ReturnBy, selected: ReturnBy): boolean {
 export function filterEscapes(
   escapes: Escape[],
   query: EscapeQuery,
-  limit = 12,
+  limit = 14,
 ): Escape[] {
   const filtered = escapes.filter(
     (escape) =>
@@ -38,6 +38,16 @@ export function filterEscapes(
       const liveRank = (e: Escape) => (e.source === 'live' ? 0 : 1);
       const liveDiff = liveRank(a) - liveRank(b);
       if (liveDiff !== 0) return liveDiff;
+
+      // Prefer bikes slightly when departure times tie (availability-now cards)
+      const modeBoost = (e: Escape) => (e.mode === 'bike' ? -1 : 0);
+      const modeDiff = modeBoost(a) - modeBoost(b);
+      if (modeDiff !== 0) {
+        const ta = new Date(a.departsAt).getTime();
+        const tb = new Date(b.departsAt).getTime();
+        // Only boost when within ~3 minutes so real schedules still win order
+        if (Math.abs(ta - tb) < 3 * 60_000) return modeDiff;
+      }
 
       return (
         new Date(a.departsAt).getTime() - new Date(b.departsAt).getTime()

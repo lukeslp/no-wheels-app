@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { ModeIcon } from '@/components/results/ModeIcon';
 import { TruthLabelBadge } from '@/components/results/TruthLabelBadge';
+import { fantasyLine, fantasySubline } from '@/lib/escapeCopy';
 import { formatClock, formatDuration, formatFare } from '@/lib/formatTime';
 import { modeMeta } from '@/lib/modeMeta';
 import { spacing } from '@/theme/spacing';
@@ -15,26 +16,33 @@ type Props = {
 
 export function EscapeCard({ escape, onPress }: Props) {
   const meta = modeMeta[escape.mode];
+  const line = fantasyLine(escape);
+  const support = fantasySubline(escape);
   const fareText = escape.fare
     ? escape.fare.label ?? `~${formatFare(escape.fare.amount)}`
     : undefined;
+  const tz = escape.origin.timezone;
 
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${escape.headline}. ${meta.label} to ${escape.destination.city}. Departs ${formatClock(escape.departsAt)}.`}
+      accessibilityLabel={`${line}. Departs ${formatClock(escape.departsAt)}.`}
     >
       <View style={styles.top}>
         <ModeIcon mode={escape.mode} />
         <View style={styles.main}>
-          <Text variant="title">{escape.headline}</Text>
-          <Text variant="caption" muted>
-            {escape.destination.city}
-            {escape.destination.region ? `, ${escape.destination.region}` : ''}
-            {' · '}
-            {meta.label}
-            {escape.source === 'live' ? ' · Live' : ''}
+          <Text variant="caption" style={{ color: meta.color, fontWeight: '700' }}>
+            {meta.label.toUpperCase()}
+            {escape.source === 'live' ? ' · LIVE' : ''}
           </Text>
+          <Text variant="title" style={styles.fantasy}>
+            {line}
+          </Text>
+          {support ? (
+            <Text variant="caption" muted numberOfLines={2}>
+              {support}
+            </Text>
+          ) : null}
         </View>
         {fareText ? (
           <Text variant="body" accent style={styles.fare}>
@@ -45,7 +53,9 @@ export function EscapeCard({ escape, onPress }: Props) {
 
       <View style={styles.times}>
         <View>
-          <Text variant="mono">{formatClock(escape.departsAt)}</Text>
+          <Text variant="mono">
+            {formatClockWithZone(escape.departsAt, tz)}
+          </Text>
           <Text variant="caption" dim>
             leave
           </Text>
@@ -54,9 +64,11 @@ export function EscapeCard({ escape, onPress }: Props) {
           {formatDuration(escape.durationMinutes)}
         </Text>
         <View style={styles.arrive}>
-          <Text variant="mono">{formatClock(escape.arrivesAt)}</Text>
+          <Text variant="mono">
+            {formatClockWithZone(escape.arrivesAt, tz)}
+          </Text>
           <Text variant="caption" dim>
-            arrive
+            there by
           </Text>
         </View>
       </View>
@@ -70,6 +82,15 @@ export function EscapeCard({ escape, onPress }: Props) {
   );
 }
 
+function formatClockWithZone(iso: string, timeZone?: string): string {
+  return new Date(iso).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: timeZone || undefined,
+  });
+}
+
 const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
@@ -79,6 +100,10 @@ const styles = StyleSheet.create({
   main: {
     flex: 1,
     gap: 4,
+  },
+  fantasy: {
+    letterSpacing: -0.2,
+    lineHeight: 24,
   },
   fare: {
     fontWeight: '700',
