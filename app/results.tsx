@@ -22,6 +22,8 @@ export default function ResultsScreen() {
     leaveBy?: string;
     returnBy?: string;
     cityId?: string;
+    userLat?: string;
+    userLon?: string;
   }>();
   const {
     query,
@@ -57,7 +59,7 @@ export default function ResultsScreen() {
             <View style={styles.loading}>
               <ActivityIndicator color={colors.accent} size="small" />
               <Text variant="caption" muted>
-                Fetching Transitland + OpenSky…
+                Fetching live departures…
               </Text>
             </View>
           ) : null}
@@ -78,6 +80,12 @@ export default function ResultsScreen() {
                     leaveBy: 'tomorrow',
                     returnBy: 'one-way',
                     cityId: query.cityId,
+                    ...(query.userLat != null && query.userLon != null
+                      ? {
+                          userLat: String(query.userLat),
+                          userLon: String(query.userLon),
+                        }
+                      : {}),
                   },
                 })
               }

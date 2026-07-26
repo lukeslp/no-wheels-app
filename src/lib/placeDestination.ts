@@ -37,7 +37,11 @@ function originTokens(originCity: string): string[] {
 }
 
 function isOriginish(label: string, originCity: string): boolean {
-  const t = label.toLowerCase().replace(/[./]/g, ' ');
+  const t = label
+    .toLowerCase()
+    .replace(/[.,/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return originTokens(originCity).some((tok) => {
     if (tok.length < 2) return false;
     // Word-boundary match only — avoid "la" matching "Dallas"
@@ -62,6 +66,9 @@ export function looksLikePlace(raw: string | undefined | null): boolean {
   if (LINE_CODE.test(s)) return false;
   if (OPERATOR_CODE.test(s)) return false;
   if (/^(line|route|bus|train|metro)\s*[\dA-Z]/i.test(s)) return false;
+  if (/^(?:inbound|outbound|northbound|southbound|eastbound|westbound|not in service|no service)$/i.test(s)) {
+    return false;
+  }
 
   // "Metro J Line (Silver) 910/950", "Metro Local Line", "Metro Express Line"
   if (/^metro\b/i.test(s) && ROUTE_PRODUCT.test(s)) return false;

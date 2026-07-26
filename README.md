@@ -79,8 +79,8 @@ npm run typecheck
 - Multimodal board, truth labels, optional rough fares
 - **Live only** — no sample board
 - **Transitland** GTFS (bus/rail/ferry)
-- **OpenSky** flights (destinations often sparse)
-- **CityBikes** shared bikes / scooters (GBFS aggregate, no key)
+- [**CityBikes**](https://citybik.es/) shared bikes (GBFS aggregate, no key)
+- **Aviationstack** scheduled flights (optional key)
 - Operator handoff only — no checkout
 
 ## Stack
@@ -88,13 +88,16 @@ npm run typecheck
 - Expo (React Native) + Expo Router
 - TypeScript
 - `src/data/repository.ts` live composite
-- `src/data/providers/transitland.ts`, `opensky.ts`, `citybikes.ts`
+- `src/data/providers/transitland.ts`, `citybikes.ts`, `aviationstack.ts`
 
 ## Env
 
 ```bash
 # .env (gitignored) — required for a useful board
 EXPO_PUBLIC_TRANSITLAND_API_KEY=your_key
+
+# Optional scheduled flights
+EXPO_PUBLIC_AVIATIONSTACK_KEY=your_key
 ```
 
 ## Product stance

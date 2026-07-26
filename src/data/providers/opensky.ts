@@ -76,6 +76,7 @@ export async function fetchOpenSkyEscapes(city: City): Promise<Escape[]> {
             },
             departsAt: depart.toISOString(),
             arrivesAt: arrive.toISOString(),
+            hasDeparted: true,
             durationMinutes: durationGuess,
             leaveWindow: 'now',
             returnHint: 'one-way',

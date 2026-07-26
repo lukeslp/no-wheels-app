@@ -39,6 +39,7 @@ type Station = {
     rental_uris?: { android?: string; ios?: string; web?: string };
     ebikes?: number;
     has_ebikes?: boolean;
+    renting?: boolean | number;
     uid?: string;
   };
 };
@@ -139,10 +140,10 @@ function stationEscape(
   const rideMin = Math.max(25, Math.min(90, bikeMinutesForMeters(walkM) + 35));
   const arrive = new Date(now.getTime() + rideMin * 60_000);
   const eBikes = station.extra?.ebikes;
-  const freeNote =
+  const availabilityNote =
     typeof eBikes === 'number' && eBikes > 0
-      ? `${free} free · ${eBikes} e-bike`
-      : `${free} free`;
+      ? `${free} available · ${eBikes} e-bike${eBikes === 1 ? '' : 's'}`
+      : `${free} available`;
 
   const draft: Escape = {
     id: `live-cb-st-${network.id}-${station.id}`
@@ -160,13 +161,13 @@ function stationEscape(
     durationMinutes: rideMin,
     leaveWindow: 'now',
     returnHint: 'one-way',
-    truthLabels: ['Live', 'Seats unknown', 'Check operator'],
+    truthLabels: ['Live', 'Check operator'],
     operator: {
       name: agency === 'Bikeshare' ? network.name : agency,
       url: operatorUrl(station),
     },
     headline: '',
-    subline: [freeNote, formatWalkMeters(walkM), network.name]
+    subline: [availabilityNote, formatWalkMeters(walkM), network.name]
       .filter(Boolean)
       .join(' · '),
     notes:
@@ -208,13 +209,13 @@ function vehicleEscape(
     durationMinutes: rideMin,
     leaveWindow: 'now',
     returnHint: 'one-way',
-    truthLabels: ['Live', 'Seats unknown', 'Check operator'],
+    truthLabels: ['Live', 'Check operator'],
     operator: {
       name: agency === 'Bikeshare' ? network.name : agency,
     },
     headline: '',
     subline: [
-      `1 free ${kindLabel}`,
+      `1 ${kindLabel} available`,
       formatWalkMeters(walkM),
       network.name,
     ].join(' · '),
@@ -288,7 +289,13 @@ export async function fetchCityBikesEscapes(
 
     for (const station of detail.stations ?? []) {
       const free = station.free_bikes ?? 0;
-      if (free <= 0) continue;
+      if (
+        free <= 0 ||
+        station.extra?.renting === 0 ||
+        station.extra?.renting === false
+      ) {
+        continue;
+      }
       if (
         typeof station.latitude !== 'number' ||
         typeof station.longitude !== 'number'
@@ -307,6 +314,7 @@ export async function fetchCityBikesEscapes(
 
     for (const vehicle of detail.vehicles ?? []) {
       if (vehicle.extra?.online === false) continue;
+      if ((vehicle.kind ?? '').toLowerCase().includes('scooter')) continue;
       if (
         typeof vehicle.latitude !== 'number' ||
         typeof vehicle.longitude !== 'number'

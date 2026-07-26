@@ -26,7 +26,7 @@ export function EscapeCard({ escape, onPress }: Props) {
   return (
     <Card
       onPress={onPress}
-      accessibilityLabel={`${line}. Departs ${formatClock(escape.departsAt)}.`}
+      accessibilityLabel={`${line}. Departs ${formatClock(escape.departsAt, tz)}.`}
     >
       <View style={styles.top}>
         <ModeIcon mode={escape.mode} />
@@ -54,7 +54,7 @@ export function EscapeCard({ escape, onPress }: Props) {
       <View style={styles.times}>
         <View>
           <Text variant="mono">
-            {formatClockWithZone(escape.departsAt, tz)}
+            {formatClock(escape.departsAt, tz)}
           </Text>
           <Text variant="caption" dim>
             leave
@@ -65,7 +65,7 @@ export function EscapeCard({ escape, onPress }: Props) {
         </Text>
         <View style={styles.arrive}>
           <Text variant="mono">
-            {formatClockWithZone(escape.arrivesAt, tz)}
+            {formatClock(escape.arrivesAt, tz)}
           </Text>
           <Text variant="caption" dim>
             there by
@@ -80,15 +80,6 @@ export function EscapeCard({ escape, onPress }: Props) {
       </View>
     </Card>
   );
-}
-
-function formatClockWithZone(iso: string, timeZone?: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone: timeZone || undefined,
-  });
 }
 
 const styles = StyleSheet.create({

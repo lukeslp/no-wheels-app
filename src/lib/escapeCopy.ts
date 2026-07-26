@@ -1,4 +1,5 @@
 import type { Escape, Mode } from '@/types/escape';
+import { formatClock } from '@/lib/formatTime';
 
 const MODE_BY: Record<Mode, string> = {
   flight: 'plane',
@@ -18,18 +19,6 @@ export function placeShout(city: string): string {
   return cleaned.toUpperCase();
 }
 
-export function formatArrivalClock(
-  iso: string,
-  timeZone = 'America/Los_Angeles',
-): string {
-  return new Date(iso).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-    timeZone,
-  });
-}
-
 /**
  * Artsy fantasy line:
  * You could be in DALLAS by bus by 6:40 AM
@@ -37,16 +26,15 @@ export function formatArrivalClock(
 export function fantasyLine(
   escape: Pick<
     Escape,
-    'destination' | 'mode' | 'arrivesAt' | 'origin' | 'source'
+    'destination' | 'mode' | 'arrivesAt' | 'origin' | 'hasDeparted'
   >,
 ): string {
   const place = placeShout(escape.destination.city);
   const byMode = MODE_BY[escape.mode];
   const tz = escape.origin.timezone || 'America/Los_Angeles';
-  const when = formatArrivalClock(escape.arrivesAt, tz);
+  const when = formatClock(escape.arrivesAt, tz);
 
-  if (escape.source === 'live' && escape.mode === 'flight') {
-    // OpenSky cards are often already airborne
+  if (escape.mode === 'flight' && escape.hasDeparted) {
     return `You could have been in ${place} by ${byMode} · wheels turning`;
   }
 

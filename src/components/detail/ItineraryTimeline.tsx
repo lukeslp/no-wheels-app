@@ -10,12 +10,16 @@ type Props = {
 };
 
 export function ItineraryTimeline({ escape }: Props) {
+  const timeZone = escape.origin.timezone;
+
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
         <View style={styles.dot} />
         <View style={styles.content}>
-          <Text variant="mono">{formatClock(escape.departsAt)}</Text>
+          <Text variant="mono">
+            {formatClock(escape.departsAt, timeZone)}
+          </Text>
           <Text variant="body">
             Leave {escape.origin.city}
             {escape.origin.code ? ` (${escape.origin.code})` : ''}
@@ -33,7 +37,9 @@ export function ItineraryTimeline({ escape }: Props) {
       <View style={styles.row}>
         <View style={[styles.dot, styles.dotArrive]} />
         <View style={styles.content}>
-          <Text variant="mono">{formatClock(escape.arrivesAt)}</Text>
+          <Text variant="mono">
+            {formatClock(escape.arrivesAt, timeZone)}
+          </Text>
           <Text variant="body">
             Arrive {escape.destination.city}
             {escape.destination.stationOrTerminal

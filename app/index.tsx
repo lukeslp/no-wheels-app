@@ -83,7 +83,7 @@ export default function HomeScreen() {
             {hasTransitlandKey()
               ? ' · Transitland'
               : ' · missing Transitland key'}
-            {' · OpenSky · '}
+            {' · CityBikes · '}
             {copy.fareDisclaimer}
           </Text>
         </View>

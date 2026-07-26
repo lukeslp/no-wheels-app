@@ -5,7 +5,6 @@ import {
   hasAviationstackKey,
 } from '@/data/providers/aviationstack';
 import { fetchCityBikesEscapes } from '@/data/providers/citybikes';
-import { fetchOpenSkyEscapes } from '@/data/providers/opensky';
 import {
   fetchTransitlandEscapes,
   hasTransitlandKey,
@@ -24,7 +23,9 @@ export type LoadEscapesOptions = {
 };
 
 /**
- * Live-only board: Transitland + OpenSky + CityBikes (+ optional Aviationstack).
+ * Live-only board: Transitland + CityBikes (+ optional Aviationstack).
+ * OpenSky's departures feed is intentionally excluded because its flights
+ * have already left and are not actionable escapes.
  * No sample/fixture cards.
  */
 export async function loadEscapes(
@@ -40,12 +41,6 @@ export async function loadEscapes(
       : null;
 
   const tasks: Promise<Escape[]>[] = [
-    settleWithTimeout(fetchOpenSkyEscapes(city), timeoutMs, [], 'OpenSky').then(
-      (r) => {
-        if (r.error) errors.push(r.error);
-        return r.value;
-      },
-    ),
     settleWithTimeout(
       fetchCityBikesEscapes(city, { userCoords }),
       Math.min(timeoutMs, 10_000),

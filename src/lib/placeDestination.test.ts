@@ -16,6 +16,9 @@ assert.equal(looksLikePlace('Metro Express Line'), false);
 assert.equal(looksLikePlace('910/950'), false);
 assert.equal(looksLikePlace('Greyhound US0831'), false);
 assert.equal(looksLikePlace('45'), false);
+assert.equal(looksLikePlace('Inbound'), false);
+assert.equal(looksLikePlace('Northbound'), false);
+assert.equal(looksLikePlace('Not in Service'), false);
 
 assert.equal(
   farEndFromRoute('Los Angeles - Las Vegas', 'Los Angeles'),
@@ -87,6 +90,24 @@ assert.equal(
     originCity: 'Los Angeles',
   }),
   'Dallas',
+);
+
+assert.equal(
+  resolveEscapeDestination({
+    headsign: 'Los Angeles, CA',
+    routeLongName: 'Los Angeles - San Diego',
+    originCity: 'Los Angeles',
+  }),
+  'San Diego',
+);
+
+assert.equal(
+  resolveEscapeDestination({
+    headsign: 'Outbound',
+    routeLongName: 'Metro Local Line',
+    originCity: 'Los Angeles',
+  }),
+  null,
 );
 
 console.log('placeDestination tests passed');

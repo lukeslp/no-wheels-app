@@ -89,6 +89,7 @@ export async function fetchAviationstackEscapes(
         },
         departsAt: dep.toISOString(),
         arrivesAt: arr.toISOString(),
+        hasDeparted: false,
         durationMinutes: duration,
         leaveWindow,
         returnHint: 'one-way',

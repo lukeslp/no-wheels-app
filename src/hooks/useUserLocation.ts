@@ -34,6 +34,8 @@ export function useUserLocation(): UserLocationState {
   const setManualCityId = useCallback((id: string) => {
     manualRef.current = true;
     setCityId(id);
+    setCoords(null);
+    setDistanceKm(null);
     setStatus('Manual city');
   }, []);
 

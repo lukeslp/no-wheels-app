@@ -43,6 +43,8 @@ export type Escape = {
   destination: Destination;
   departsAt: string;
   arrivesAt: string;
+  /** True only when the source confirms this option has already departed. */
+  hasDeparted?: boolean;
   durationMinutes: number;
   leaveWindow: LeaveBy;
   returnHint: ReturnBy;

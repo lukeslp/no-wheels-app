@@ -1,10 +1,10 @@
-export function formatClock(iso: string): string {
+export function formatClock(iso: string, timeZone?: string): string {
   const date = new Date(iso);
   return date.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
-    timeZone: 'America/Los_Angeles',
+    timeZone,
   });
 }
 
