@@ -48,7 +48,7 @@ export default function EscapeDetailScreen() {
     >
       {escape.source === 'live' ? (
         <Text variant="caption" accent style={styles.liveTag}>
-          LIVE TRACK
+          LIVE DATA
         </Text>
       ) : null}
       <EscapeHero escape={escape} />

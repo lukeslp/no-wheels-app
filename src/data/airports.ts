@@ -1,4 +1,4 @@
-/** Common ICAO → place label for OpenSky and live flight mapping. */
+/** Common ICAO → place label for live flight mapping. */
 export const AIRPORTS: Record<
   string,
   { city: string; region?: string; iata?: string; name?: string }

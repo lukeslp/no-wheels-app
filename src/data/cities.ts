@@ -15,7 +15,7 @@ export type City = {
   origin: Origin;
   /** Rough city center for nearest-city matching */
   center: { lat: number; lon: number };
-  /** Primary airport ICAO for OpenSky / live flight lookups */
+  /** Airport identifiers for live flight lookups */
   airports: { icao: string; iata: string; name: string }[];
   /** GTFS hubs for Transitland stop + departure queries */
   transitHubs: TransitHub[];

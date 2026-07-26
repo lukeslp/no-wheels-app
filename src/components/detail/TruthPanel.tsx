@@ -6,7 +6,7 @@ import { radii, spacing } from '@/theme/spacing';
 import type { Escape, TruthLabel } from '@/types/escape';
 
 const EXPLAIN: Record<TruthLabel, string> = {
-  Live: 'Status looks current for this departure.',
+  Live: 'Source data was current when this board loaded.',
   Scheduled: 'Based on the published schedule — not a live track.',
   Delayed: 'Running late. Recheck before you leave.',
   'Seats unknown': 'We do not know if a seat is open.',
