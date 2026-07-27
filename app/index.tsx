@@ -1,26 +1,23 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CityPicker } from '@/components/home/CityPicker';
 import { GetMeOutButton } from '@/components/home/GetMeOutButton';
 import { HeroTagline } from '@/components/home/HeroTagline';
 import { LeaveByPicker } from '@/components/home/LeaveByPicker';
-import { ReturnByPicker } from '@/components/home/ReturnByPicker';
 import { Text } from '@/components/ui/Text';
 import { hasTransitlandKey } from '@/data/providers/transitland';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { copy } from '@/lib/copy';
 import { colors } from '@/theme/colors';
 import { spacing } from '@/theme/spacing';
 import { useState } from 'react';
-import type { LeaveBy, ReturnBy } from '@/types/escape';
+import type { LeaveBy } from '@/types/escape';
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const location = useUserLocation();
   const [leaveBy, setLeaveBy] = useState<LeaveBy>('now');
-  const [returnBy, setReturnBy] = useState<ReturnBy>('one-way');
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + spacing.xl }]}>
@@ -55,7 +52,6 @@ export default function HomeScreen() {
             onChange={location.setManualCityId}
           />
           <LeaveByPicker value={leaveBy} onChange={setLeaveBy} />
-          <ReturnByPicker value={returnBy} onChange={setReturnBy} />
         </View>
 
         <View style={styles.ctaBlock}>
@@ -65,7 +61,7 @@ export default function HomeScreen() {
                 pathname: '/results',
                 params: {
                   leaveBy,
-                  returnBy,
+                  returnBy: 'one-way',
                   cityId: location.cityId,
                   ...(location.coords
                     ? {
@@ -78,14 +74,21 @@ export default function HomeScreen() {
             }
           />
           <Text variant="caption" dim style={styles.footnote}>
-            Uses approximate location to pick a city and nearby transit stops.
-            Live only
+            Finds direct ground trips from nearby stops. Published arrivals,
+            estimated straight-line access, no transfer or return claim
             {hasTransitlandKey()
               ? ' · Transitland'
               : ' · missing Transitland key'}
-            {' · CityBikes · '}
-            {copy.fareDisclaimer}
           </Text>
+          <Pressable
+            onPress={() => Linking.openURL('https://www.transit.land/terms')}
+            accessibilityRole="link"
+            accessibilityLabel="Transitland data attribution and terms"
+          >
+            <Text variant="caption" accent style={styles.attribution}>
+              Transit data attribution
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -100,6 +103,9 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.screenX,
     gap: spacing.xxl,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
   },
   panel: {
     gap: spacing.xl,
@@ -124,5 +130,8 @@ const styles = StyleSheet.create({
   footnote: {
     textAlign: 'center',
     lineHeight: 18,
+  },
+  attribution: {
+    textAlign: 'center',
   },
 });

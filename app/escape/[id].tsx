@@ -46,11 +46,6 @@ export default function EscapeDetailScreen() {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      {escape.source === 'live' ? (
-        <Text variant="caption" accent style={styles.liveTag}>
-          LIVE DATA
-        </Text>
-      ) : null}
       <EscapeHero escape={escape} />
       <ItineraryTimeline escape={escape} />
       <TruthPanel escape={escape} />
@@ -72,15 +67,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.screenX,
     paddingTop: spacing.lg,
     gap: spacing.lg,
+    width: '100%',
+    maxWidth: 760,
+    alignSelf: 'center',
   },
   missing: {
     paddingHorizontal: spacing.screenX,
     paddingTop: spacing.xxl,
     gap: spacing.md,
     justifyContent: 'center',
-  },
-  liveTag: {
-    letterSpacing: 1.5,
-    fontWeight: '700',
   },
 });

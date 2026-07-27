@@ -28,6 +28,15 @@ export function formatWalkMeters(meters: number): string {
   return km < 10 ? `${km.toFixed(1)} km away` : `${Math.round(km)} km away`;
 }
 
+export function formatStraightLineMeters(meters: number): string {
+  if (meters < 80) return 'under 80 m straight-line';
+  if (meters < 1000) {
+    return `${Math.round(meters / 10) * 10} m straight-line`;
+  }
+  const km = meters / 1000;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km straight-line`;
+}
+
 /** Rough bike ride minutes at ~14 km/h urban average. */
 export function bikeMinutesForMeters(meters: number): number {
   const hours = meters / 14_000;

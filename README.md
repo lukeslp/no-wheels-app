@@ -1,8 +1,8 @@
 # No Wheels
 
-Where could you be by midnight without driving?
+Where can one ride still take you today?
 
-Same-day escape board: flights, trains, buses, ferries, and shared bikes you might still make. Not a booking app — a fun “what if,” with honest labels about what the data actually knows.
+Destination-first escape board for direct trains, buses, and ferries you can still board. Every result follows a real published trip to a downstream stop and shows its timetable arrival. It is not a booking app or a transfer planner.
 
 ## Run
 
@@ -75,20 +75,19 @@ npm run typecheck
 - Emotional home: **You can still leave today.** / **GET ME OUT OF HERE**
 - **Multi-city** boards: LA (default), Seattle, SF Bay, NYC, Chicago, Denver
 - Leave window: **When can you leave?** · now / 4 hours / 8 hours / tomorrow
-- Return vibe: tonight / tomorrow / weekend / one-way
-- Multimodal board, truth labels, optional rough fares
+- Direct ground itineraries with no claimed transfers
+- Destination-first cards with real downstream stop-times
 - **Live only** — no sample board
 - **Transitland** GTFS (bus/rail/ferry)
-- [**CityBikes**](https://citybik.es/) shared bikes (GBFS aggregate, no key)
-- **Aviationstack** scheduled flights (optional key)
 - Operator handoff only — no checkout
 
 ## Stack
 
 - Expo (React Native) + Expo Router
 - TypeScript
-- `src/data/repository.ts` live composite
-- `src/data/providers/transitland.ts`, `citybikes.ts`, `aviationstack.ts`
+- `src/data/repository.ts` destination deduplication and ranking
+- `src/data/providers/transitland.ts` departure discovery and trip enrichment
+- `src/data/transitItinerary.ts` pure GTFS time and destination mapping
 
 ## Env
 
@@ -96,16 +95,16 @@ npm run typecheck
 # .env (gitignored) — required for a useful board
 EXPO_PUBLIC_TRANSITLAND_API_KEY=your_key
 
-# Optional scheduled flights
-EXPO_PUBLIC_AVIATIONSTACK_KEY=your_key
 ```
 
 ## Product stance
 
-Prices are optional enrichment, never the product. Every card carries truth labels (`Live`, `Scheduled`, `Delayed`, `Seats unknown`, `Check operator`, `Fare available`). If nothing honest remains, the empty state says so.
+Published arrival times are the product. Cards distinguish realtime or scheduled departures from scheduled or delay-projected arrivals. Access distance is straight-line and access time is a conservative estimate, not walking directions. The board makes no return, transfer, seat, fare, or ticket-availability claim. If a departure cannot be enriched into a complete downstream trip with a coordinate-verified launch-region locality, it is not shown.
+
+Transit data is provided through [Transitland](https://www.transit.land/terms); individual source-feed attribution and licenses still apply.
 
 ## Next
 
-1. Put the board in front of people and see if they spin it again.
-2. Spike schedule APIs (FlightAware / Cirium / OAG) + GTFS (Transitland / Navitia).
-3. Keep the same `Escape` type when live data arrives.
+1. Put the direct-destination board in front of people and see if arrival-first results answer the core question.
+2. Add a small backend proxy for key protection, caching, and source-license enforcement.
+3. Add transfer routing, verified returns, and flight schedules only when each can be represented as a complete itinerary.

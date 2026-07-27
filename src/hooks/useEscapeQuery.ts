@@ -70,7 +70,7 @@ export function useEscapeQuery(params: Params): EscapeQueryResult & {
     setLoading(true);
     setResult(emptyResult(nextQuery));
 
-    loadEscapes(nextQuery, { liveTimeoutMs: 12_000 })
+    loadEscapes(nextQuery, { liveTimeoutMs: 22_000 })
       .then((next) => {
         if (cancelled) return;
         rememberBoard(next.results);

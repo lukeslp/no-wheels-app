@@ -31,11 +31,11 @@ const wide = filterEscapes(fixtures, {
 assert.ok(wide.length >= nowTonight.length, 'tomorrow should be >= now');
 assert.ok(wide.length <= fixtures.length, 'cannot exceed city fixture count');
 
-const ordered = wide.map((e) => new Date(e.departsAt).getTime());
+const ordered = wide.map((e) => new Date(e.arrivesAt).getTime());
 assert.deepEqual(
   ordered,
   [...ordered].sort((a, b) => a - b),
-  'results should be sorted by departure time',
+  'results should be sorted by arrival time',
 );
 
 console.log('filterEscapes tests passed');

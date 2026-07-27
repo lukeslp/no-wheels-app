@@ -34,7 +34,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/data/filterEscapes.test.ts && tsx src/lib/geo.test.ts && tsx src/lib/placeDestination.test.ts && tsx src/lib/escapeCopy.test.ts"
+    "test": "tsx src/data/filterEscapes.test.ts && tsx src/data/transitItinerary.test.ts && tsx src/lib/geo.test.ts && tsx src/lib/placeDestination.test.ts && tsx src/lib/escapeCopy.test.ts"
   },
   "private": true
 }

@@ -21,16 +21,24 @@ export function ItineraryTimeline({ escape }: Props) {
             {formatClock(escape.departsAt, timeZone)}
           </Text>
           <Text variant="body">
-            Leave {escape.origin.city}
-            {escape.origin.code ? ` (${escape.origin.code})` : ''}
+            Board{' '}
+            {escape.itinerary?.boardingStop ??
+              escape.origin.stationOrTerminal ??
+              escape.origin.city}
           </Text>
+          {escape.itinerary?.accessMinutes != null ? (
+            <Text variant="caption" muted>
+              Allow about {escape.itinerary.accessMinutes} min estimated access;
+              distance is straight-line, not walking directions
+            </Text>
+          ) : null}
         </View>
       </View>
 
       <View style={styles.connectorRow}>
         <View style={styles.line} />
         <Text variant="caption" muted>
-          {formatDuration(escape.durationMinutes)} · {escape.operator.name}
+          {formatDuration(escape.durationMinutes)} direct · {escape.operator.name}
         </Text>
       </View>
 
@@ -42,8 +50,8 @@ export function ItineraryTimeline({ escape }: Props) {
           </Text>
           <Text variant="body">
             Arrive {escape.destination.city}
-            {escape.destination.stationOrTerminal
-              ? ` · ${escape.destination.stationOrTerminal}`
+            {escape.itinerary?.alightingStop || escape.destination.stationOrTerminal
+              ? ` · ${escape.itinerary?.alightingStop ?? escape.destination.stationOrTerminal}`
               : ''}
           </Text>
         </View>

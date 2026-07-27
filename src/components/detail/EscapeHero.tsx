@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { ModeIcon } from '@/components/results/ModeIcon';
 import { Text } from '@/components/ui/Text';
-import { fantasyLine, fantasySubline } from '@/lib/escapeCopy';
+import { fantasySubline } from '@/lib/escapeCopy';
+import { formatClock } from '@/lib/formatTime';
 import { modeMeta } from '@/lib/modeMeta';
 import { spacing } from '@/theme/spacing';
 import type { Escape } from '@/types/escape';
@@ -12,7 +13,6 @@ type Props = {
 
 export function EscapeHero({ escape }: Props) {
   const meta = modeMeta[escape.mode];
-  const line = fantasyLine(escape);
   const support = fantasySubline(escape);
 
   return (
@@ -21,10 +21,14 @@ export function EscapeHero({ escape }: Props) {
       <View style={styles.text}>
         <Text variant="caption" style={{ color: meta.color, fontWeight: '700' }}>
           {meta.label.toUpperCase()}
-          {escape.source === 'live' ? ' · LIVE' : ''}
+          {' · DIRECT'}
         </Text>
-        <Text variant="hero" style={styles.headline}>
-          {line}
+        <Text variant="hero" style={styles.headline} accessibilityRole="header">
+          {escape.destination.city}
+          {escape.destination.region ? `, ${escape.destination.region}` : ''}
+        </Text>
+        <Text variant="title" accent>
+          Arrive {formatClock(escape.arrivesAt, escape.origin.timezone)}
         </Text>
         {support ? (
           <Text variant="body" muted>

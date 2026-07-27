@@ -12,10 +12,10 @@ type Props = {
 export function EmptyResults({ onLoosen, message }: Props) {
   return (
     <View style={styles.wrap}>
-      <Text variant="title">Nothing live in this window</Text>
+      <Text variant="title">No verified direct destinations</Text>
       <Text variant="body" muted style={styles.body}>
         {message ??
-          'No live departures matched. Try “Tomorrow”, one-way, or another city.'}
+          'No nearby one-seat trips produced a coordinate-verified downstream city. Widen the departure window or try another origin.'}
       </Text>
       <Button label="Widen the window" variant="outline" onPress={onLoosen} />
     </View>

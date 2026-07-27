@@ -1,11 +1,6 @@
 import { getCity } from '@/data/cities';
 import { filterEscapes } from '@/data/filterEscapes';
 import {
-  fetchAviationstackEscapes,
-  hasAviationstackKey,
-} from '@/data/providers/aviationstack';
-import { fetchCityBikesEscapes } from '@/data/providers/citybikes';
-import {
   fetchTransitlandEscapes,
   hasTransitlandKey,
 } from '@/data/providers/transitland';
@@ -18,44 +13,41 @@ import type {
 import { formatAsOf } from '@/lib/formatTime';
 
 export type LoadEscapesOptions = {
-  /** Max wait per live provider (ms). Default 12s. */
+  /** Max wait for the live provider pipeline (ms). Default 22s. */
   liveTimeoutMs?: number;
 };
 
 /**
- * Live-only board: Transitland + CityBikes (+ optional Aviationstack).
- * OpenSky's departures feed is intentionally excluded because its flights
- * have already left and are not actionable escapes.
- * No sample/fixture cards.
+ * Verified direct ground itineraries from Transitland trip stop-times.
+ * Bikes and speculative flight schedules are intentionally excluded: neither
+ * can yet answer the product's door-to-destination reachability question.
  */
 export async function loadEscapes(
   query: EscapeQuery,
   options: LoadEscapesOptions = {},
 ): Promise<EscapeQueryResult> {
   const city = getCity(query.cityId);
-  const timeoutMs = options.liveTimeoutMs ?? 12_000;
+  const timeoutMs = options.liveTimeoutMs ?? 22_000;
   const errors: string[] = [];
+  let providerWasPartial = false;
   const userCoords =
     query.userLat != null && query.userLon != null
       ? { lat: query.userLat, lon: query.userLon }
       : null;
 
-  const tasks: Promise<Escape[]>[] = [
-    settleWithTimeout(
-      fetchCityBikesEscapes(city, { userCoords }),
-      Math.min(timeoutMs, 10_000),
-      [],
-      'CityBikes',
-    ).then((r) => {
-      if (r.error) errors.push(r.error);
-      return r.value;
-    }),
-  ];
+  const tasks: Promise<Escape[]>[] = [];
 
   if (hasTransitlandKey()) {
     tasks.push(
       settleWithTimeout(
-        fetchTransitlandEscapes(city, { userCoords }),
+        fetchTransitlandEscapes(city, {
+          userCoords,
+          leaveBy: query.leaveBy,
+          maxTrips: 8,
+          onPartial: () => {
+            providerWasPartial = true;
+          },
+        }),
         timeoutMs,
         [],
         'Transitland',
@@ -68,20 +60,6 @@ export async function loadEscapes(
     errors.push('Transitland key missing');
   }
 
-  if (hasAviationstackKey()) {
-    tasks.push(
-      settleWithTimeout(
-        fetchAviationstackEscapes(city),
-        Math.min(timeoutMs, 8_000),
-        [],
-        'Aviationstack',
-      ).then((r) => {
-        if (r.error) errors.push(r.error);
-        return r.value;
-      }),
-    );
-  }
-
   const batches = await Promise.all(tasks);
   const live = dedupeEscapes(batches.flat());
   const results = filterEscapes(live, query);
@@ -90,35 +68,35 @@ export async function loadEscapes(
     query,
     results,
     generatedAt: formatAsOf(),
-    dataSource: results.length > 0 ? 'live' : 'live',
-    cityLabel: city.label,
+    dataSource: 'live',
+    cityLabel: userCoords ? 'Your location' : city.label,
+    warning:
+      results.length > 0 && (providerWasPartial || errors.length > 0)
+        ? 'Some transit requests did not finish. Showing only the verified itineraries that did.'
+        : undefined,
     error:
-      results.length === 0 && errors.length
-        ? errors.filter((e) => !/timed out/i.test(e)).join('; ') ||
-          (errors.some((e) => /timed out/i.test(e))
-            ? 'Live sources timed out'
-            : undefined)
-        : results.length === 0 && !hasTransitlandKey()
-          ? 'Add EXPO_PUBLIC_TRANSITLAND_API_KEY to .env and restart Metro'
+      results.length === 0 && !hasTransitlandKey()
+        ? 'Add EXPO_PUBLIC_TRANSITLAND_API_KEY to .env and restart Metro'
+        : results.length === 0 && (errors.length || providerWasPartial)
+          ? 'Live transit data did not finish enough complete itineraries. Try again.'
           : undefined,
   };
 }
 
 function dedupeEscapes(escapes: Escape[]): Escape[] {
-  const seen = new Set<string>();
-  const out: Escape[] = [];
+  const byDestination = new Map<string, Escape>();
   for (const escape of escapes) {
-    const key = [
-      escape.mode,
-      escape.destination.city,
-      escape.departsAt.slice(0, 16),
-      escape.operator.name,
-    ].join('|');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(escape);
+    const key = `${escape.destination.city},${escape.destination.region ?? ''}`.toLowerCase();
+    const current = byDestination.get(key);
+    if (
+      !current ||
+      new Date(escape.arrivesAt).getTime() <
+        new Date(current.arrivesAt).getTime()
+    ) {
+      byDestination.set(key, escape);
+    }
   }
-  return out;
+  return [...byDestination.values()];
 }
 
 let lastBoard: Escape[] = [];

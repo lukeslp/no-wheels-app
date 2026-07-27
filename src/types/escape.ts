@@ -4,6 +4,11 @@ export type TruthLabel =
   | 'Live'
   | 'Scheduled'
   | 'Delayed'
+  | 'Live departure'
+  | 'Scheduled departure'
+  | 'Scheduled arrival'
+  | 'Projected arrival'
+  | 'Direct'
   | 'Seats unknown'
   | 'Check operator'
   | 'Fare available';
@@ -18,6 +23,7 @@ export type Origin = {
   code?: string;
   icao?: string;
   timezone: string;
+  stationOrTerminal?: string;
 };
 
 export type Destination = {
@@ -57,6 +63,15 @@ export type Escape = {
   headline: string;
   subline?: string;
   notes?: string;
+  itinerary?: {
+    kind: 'direct';
+    boardingStop: string;
+    alightingStop: string;
+    routeLabel?: string;
+    accessMinutes?: number;
+    accessMeters?: number;
+    arrivalConfidence: 'scheduled' | 'projected';
+  };
   /** live = from network API; sample = curated board */
   source?: 'live' | 'sample';
 };
@@ -76,5 +91,6 @@ export type EscapeQueryResult = {
   generatedAt: string;
   dataSource: DataSource;
   cityLabel: string;
+  warning?: string;
   error?: string;
 };
