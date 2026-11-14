@@ -54,6 +54,14 @@
         {
           "locationWhenInUsePermission": "No Wheels uses your location to find departures you could still make from nearby stops and stations."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
       ]
     ]
   }
