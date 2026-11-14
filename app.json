@@ -35,9 +35,6 @@
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
     },
-    "experiments": {
-      "baseUrl": "/nowheels"
-    },
     "plugins": [
       "expo-router",
       "expo-status-bar",
