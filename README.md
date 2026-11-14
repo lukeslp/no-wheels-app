@@ -25,6 +25,15 @@ Before the next native archive, make `experiments.baseUrl: '/nowheels'` web-only
 Leaving it in the shared Expo config causes a case-collision in generated native
 archives.
 
+### iOS 27 SDK scene life cycle
+
+Builds made with Xcode 27 (the iOS 27 SDK) launch only if the app uses the
+UIKit scene life cycle (Apple TN3187). `app.json` turns it on with
+`expo-build-properties` `ios.enableSceneSupport`, which needs expo 57.0.23 or
+later. Prebuild then points `UIApplicationSceneManifest` at Expo's
+`EXExpoAppSceneDelegate`, and the AppDelegate no longer creates its own window.
+Remove the option on Expo SDK 58, whose template adopts scenes itself.
+
 ### Open in Xcode (important)
 
 Open the **workspace**, not the bare project:
