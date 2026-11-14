@@ -21,9 +21,15 @@ iOS 1.0.0 build 3 is valid and attached in App Store Connect. It is not ready
 for submission: the listing has no description, keywords, or screenshots, and
 nothing was submitted for review.
 
-Before the next native archive, make `experiments.baseUrl: '/nowheels'` web-only.
-Leaving it in the shared Expo config causes a case-collision in generated native
-archives.
+### Web subpath and native archives
+
+The web build is served from `/nowheels` (dr.eamer.dev/nowheels/), so
+`app.config.js` sets `experiments.baseUrl: '/nowheels'` for web exports and the
+dev server, and leaves it out of native release bundles (`expo export:embed`,
+which Xcode and Gradle run). Native bundles used to get it too, which put
+assets in `NoWheels.app/nowheels/`. On a case-insensitive disk that collides
+with the `NoWheels` binary, so Release builds and archives failed with ENOTDIR.
+Keep baseUrl in `app.config.js`, not `app.json`.
 
 ### iOS 27 SDK scene life cycle
 
