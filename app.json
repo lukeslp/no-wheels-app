@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.lukesteuber.triptracker",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "appleTeamId": "596T7J7FB6",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "No Wheels uses your location to find departures you could still make from nearby stops and stations."
